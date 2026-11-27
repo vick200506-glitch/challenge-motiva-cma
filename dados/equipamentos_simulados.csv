@@ -1,0 +1,7 @@
+id_ativo,tipo,rodovia,km,sentido,trecho_critico,criticidade,minutos_sem_comunicacao,var_principal,temp_interna_c,reinicios_24h,alarme_repetido_7d,disponibilidade_30d,leituras_validas
+CFTV-045N,CFTV,BR-381,45.2,Norte,sim,Alta,0,0.5,38,0,0,99.8,sim
+CFTV-112S,CFTV,BR-381,112.7,Sul,nao,Baixa,0,1.2,41,1,14,99.4,sim
+PMV-078N,PMV,BR-381,78.0,Norte,sim,Alta,0,6.2,47,0,1,98.9,sim
+SAT-020S,SAT,BR-381,20.4,Sul,nao,Media,0,7.0,44,0,2,98.1,sim
+SCA-090N,SCA,BR-381,90.5,Norte,sim,Alta,0,0,58,2,0,99.0,nao
+CBX-014,CALLBOX,Estadual (simulada),14.0,Leste,nao,Media,1800,0,0,0,0,91.7,sim
