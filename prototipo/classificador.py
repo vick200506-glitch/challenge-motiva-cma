@@ -2,14 +2,15 @@
 
 Lê os equipamentos simulados, aplica as regras de decisão e mostra a lista
 ordenada: crítica primeiro, depois atenção, depois normal.
-Os limites são valores de referência definidos pela equipe (dados simulados).
+Os limites do CFTV e de temperatura seguem referências técnicas (Cisco, NEMA TS 2
+e datasheets); os demais são valores de referência definidos pela equipe.
 """
 import csv
 from pathlib import Path
 
 # Limites da variável principal de cada tipo: (atenção, crítica)
 LIMITES_VAR_PRINCIPAL = {
-    "CFTV": (2.0, 10.0),     # perda de pacotes de vídeo (%)
+    "CFTV": (0.5, 1.0),      # perda de pacotes de vídeo (%) — referência Cisco
     "PMV": (1.0, 5.0),       # pixels com falha (%)
     "SAT": (5.0, 20.0),      # leituras inválidas no dia (%)
     "SCA": (1, 3),           # sensores da estação com falha (quantidade)
@@ -17,11 +18,11 @@ LIMITES_VAR_PRINCIPAL = {
 }
 
 # Performance mínima do sistema (%) — PER Fernão Dias, Tabela 1.
-# O Callbox não está no PER federal: a equipe adotou 97%.
-DISPONIBILIDADE_MINIMA = {"CFTV": 99.0, "PMV": 97.0, "SAT": 97.0, "SCA": 97.0, "CALLBOX": 97.0}
+# O Callbox não está no PER federal, então a regra A6 não se aplica a ele.
+DISPONIBILIDADE_MINIMA = {"CFTV": 99.0, "PMV": 97.0, "SAT": 97.0, "SCA": 97.0}
 
-TEMP_ATENCAO = 55     # °C
-TEMP_CRITICA = 65     # °C
+TEMP_ATENCAO = 55     # °C — fim da faixa normal de câmeras externas (datasheets Axis)
+TEMP_CRITICA = 65     # °C — margem antes do teto de 74 °C da NEMA TS 2
 MAX_SEM_COMUNICACAO = 15   # minutos
 NIVEL = {"NORMAL": 0, "ATENÇÃO": 1, "CRÍTICA": 2}
 
@@ -53,7 +54,8 @@ def regras_atencao(eq):
         motivos.append("A4 reinicializações")
     if eq["alarme_repetido_7d"] >= 3:
         motivos.append("A5 alarme repetido")
-    if eq["disponibilidade_30d"] < DISPONIBILIDADE_MINIMA[eq["tipo"]]:
+    minima = DISPONIBILIDADE_MINIMA.get(eq["tipo"])     # None se o tipo não tem mínimo no PER
+    if minima is not None and eq["disponibilidade_30d"] < minima:
         motivos.append("A6 disponibilidade abaixo do mínimo")
     return motivos
 
