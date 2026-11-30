@@ -824,25 +824,76 @@ Os pesos do índice, a pontuação de prioridade e os prazos de tendência são 
  
 ## 📊 Dados e indicadores
  
-> Cadastro, histórico e indicadores de condição: [Frente 2, seções 1 a 3](#️-frente-2--base-técnica-e-organização-dos-dados). Índice de saúde (0 a 100): [Frente 3, seção 3](#3-índice-de-saúde-do-ativo).
+O CMA usa dois conjuntos de dados, ligados pelo identificador `id_ativo` (detalhes na [Frente 2, seção 1](#1-cadastro-e-histórico-dos-equipamentos-no-cma)):
+ 
+- **Cadastro:** identificação, tipo, fabricante e firmware, localização (rodovia, km, sentido e coordenadas), trecho crítico, criticidade e condição atual.
+- **Histórico:** leituras, alarmes, ocorrências de parada (com causa e indicação de expurgo), manutenções e classificações.
+| Indicador | Como é calculado | Para que serve |
+|---|---|---|
+| Variável principal | Medida específica de cada tipo (ex.: % de pixels com falha no PMV) | Mostra se o ativo ainda cumpre sua função |
+| Disponibilidade (%) | Horas efetivas ÷ horas previstas × 100 | Compara com a performance mínima do PER |
+| Horas restantes até o limite | Limite contratual de parada − horas parado | Mede a urgência contratual |
+| Alarmes repetidos (7 dias) e reinicializações (24 h) | Contagem no histórico de eventos | Indica problema crônico ou instabilidade |
+| Classe de condição | Regras C1 a C3 e A1 a A6 | NORMAL, ATENÇÃO ou CRÍTICA |
+| Índice de saúde (0 a 100) | 100 − soma das penalidades das regras disparadas | Acompanha a evolução e compara ativos |
+| Tendência | Regressão linear da variável principal | Prevê quando o limite crítico será atingido |
+ 
+Fórmulas completas: [Frente 2, seção 3.1](#31-indicadores-produzidos) e [Frente 3, seções 3 e 5](#3-índice-de-saúde-do-ativo).
  
 ---
  
 ## 🏗️ Arquitetura do CMA
  
-> Camadas e diagrama da arquitetura: [Frente 3, seções 2 e 8](#8-diagrama-da-arquitetura).
+A arquitetura tem sete camadas, dos equipamentos de campo até o retorno da equipe de manutenção:
+ 
+1. **Ativos e fontes de dados:** leituras, alarmes, eventos e ordens de serviço de CFTV, PMV, SAT, SCA e Callbox.
+2. **Integração e validação:** padroniza formatos e horários e sinaliza dados incompletos ou inconsistentes.
+3. **Armazenamento e histórico:** cadastro dos ativos e histórico completo para análise e auditoria.
+4. **Diagnóstico e indicadores:** classe de condição, índice de saúde e tendência.
+5. **Priorização e recomendação:** ação recomendada, posição na fila e justificativa.
+6. **Painel e operação:** fila, mapa, gráficos e histórico de decisões.
+7. **Retorno da equipe de campo:** diagnóstico confirmado e serviço executado, que voltam para o histórico.
+![Arquitetura do CMA](assets/arquitetura-cma.png)
+ 
+Descrição de cada camada e diagrama em Mermaid: [Frente 3, seções 2 e 8](#8-diagrama-da-arquitetura).
  
 ---
  
 ## ⚙️ Regras de diagnóstico, classificação e priorização
  
-> Classificação em normal, atenção ou crítica: [Frente 2, seção 4 (Opção B)](#4-aprofundamento--opção-b-algoritmo-de-classificação). Priorização e ações recomendadas (monitorar, inspecionar, programar manutenção ou priorizar atendimento): [Frente 3, seção 4](#4-priorização-e-recomendação-de-ação).
+**Classificação da condição** ([Frente 2, seção 4](#4-aprofundamento--opção-b-algoritmo-de-classificação)): o algoritmo verifica primeiro as regras críticas e depois as de atenção, e registra todas as que dispararam.
+ 
+- **CRÍTICA:** sem comunicação há mais de 15 min (C1), variável principal na faixa crítica (C2) ou temperatura interna ≥ 65 °C (C3).
+- **ATENÇÃO:** leitura fora da faixa física (A1), variável principal na faixa de atenção (A2), temperatura entre 55 °C e 65 °C (A3), 3 ou mais reinícios em 24 h (A4), mesmo alarme 3 ou mais vezes em 7 dias (A5) ou disponibilidade abaixo da performance mínima do PER (A6).
+- **NORMAL:** nenhuma regra disparada.
+**Priorização e ação recomendada** ([Frente 3, seção 4](#4-priorização-e-recomendação-de-ação)):
+ 
+| Ação | Quando |
+|---|---|
+| 🔴 Atendimento prioritário | CRÍTICA, equipamento parado ou margem até o limite contratual menor que 25% |
+| 🟠 Inspeção prioritária | ATENÇÃO em ativo de criticidade alta, leituras inválidas ou tendência de cruzar o limite em até 7 dias |
+| 🟡 Manutenção programada | ATENÇÃO com degradação confirmada e cruzamento previsto entre 8 e 30 dias |
+| 🟢 Monitoramento | NORMAL, ou ATENÇÃO sem degradação confirmada nem urgência |
+ 
+Os demais ativos são ordenados pela pontuação: **40% condição + 25% criticidade + 25% urgência contratual + 10% tendência**.
  
 ---
  
 ## 🖥️ Painel operacional
  
-> Funcionalidades e visualizações do painel: [Frente 3, seção 7](#7-painel-de-gestão-e-operação).
+Ao abrir o painel, o gestor vê primeiro o que exige ação ([Frente 3, seção 7](#7-painel-de-gestão-e-operação)):
+ 
+| Visualização | Pergunta que responde |
+|---|---|
+| Contadores por classe | Quantos ativos estão em NORMAL, ATENÇÃO e CRÍTICA? |
+| Fila de prioridade | Qual ativo atender primeiro e por quê? |
+| Mapa da rodovia | Onde está o ativo e qual equipe acionar? |
+| Gráfico de tendência | O equipamento está piorando e quando pode cruzar o limite? |
+| Comparação do índice de saúde | Quais ativos ou trechos estão em pior condição? |
+| Margem contratual | Quanto tempo resta até o limite de indisponibilidade? |
+| Histórico de decisões | Quais regras dispararam e qual ação foi tomada? |
+ 
+Filtros por tipo, trecho, criticidade, classe e período ajudam a investigar padrões sem esconder a fila prioritária.
  
 ---
  
@@ -870,7 +921,7 @@ Quando a concessionária tiver histórico real de leituras, falhas e manutençõ
 3. **Estimar a probabilidade de falha** com modelos de classificação treinados no histórico, como árvores de decisão, que ainda permitem mostrar quais variáveis pesaram na decisão.
 Em todos os casos, a IA **apoia** a decisão, mas não a substitui: a equipe pode alterar a recomendação, e o CMA registra a justificativa (Frente 3, seção 2).
  
-O uso de ferramentas de IA generativa como apoio ao desenvolvimento deste trabalho está documentado em 
+O uso de ferramentas de IA generativa como apoio ao desenvolvimento deste trabalho está documentado em [`docs/uso_ia.md`](docs/uso_ia.md).
  
 ---
  
@@ -920,7 +971,7 @@ A Sprint 02 estará concluída quando o painel abrir com os dados simulados, mos
 > - **Dados simulados:** os gráficos e exemplos com valores são ilustrativos, como permitido pelo enunciado.
 > - **Limites da classificação:** a perda de pacotes do CFTV e a temperatura seguem referências técnicas (Cisco, NEMA TS 2 e datasheets); os demais limites são valores da equipe. Todos ficam em tabela separada para serem ajustados com dados reais.
 > - **Condição ≠ prioridade:** a Frente 2 classifica a condição do equipamento; a prioridade de atendimento (condição × criticidade × risco) fica para a Frente 3.
-> - **Uso de IA:** documentado em
+> - **Uso de IA:** documentado em [`docs/uso_ia.md`](docs/uso_ia.md).
  
 ---
  
