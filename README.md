@@ -14,7 +14,7 @@ Challenge 2026.2: Motiva | Sprint 1 – Pesquisa e documentação
  
 ## Nome do grupo
  
-**[nome do grupo]**
+**Prisma**
  
 ## 👨‍🎓 Integrantes
  
